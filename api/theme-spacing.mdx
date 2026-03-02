@@ -1,0 +1,203 @@
+---
+title: "MarkdownTheme Spacing & Layout"
+description: "Configuration for spacing, sizes, tables, and images"
+---
+
+## Overview
+
+This page documents the nested types that control layout, spacing, and visual styling for specific markdown elements including tables and images.
+
+---
+
+## Spacings
+
+Controls spacing and padding throughout the markdown view.
+
+### Declaration
+
+```swift
+public struct Spacings: Equatable
+```
+
+### Properties
+
+<ParamField path="final" type="CGFloat" default="16">
+  The final spacing applied after the last element in the markdown content.
+</ParamField>
+
+<ParamField path="general" type="CGFloat" default="8">
+  General spacing between markdown elements (paragraphs, headings, etc.).
+</ParamField>
+
+<ParamField path="list" type="CGFloat" default="8">
+  Spacing between list items.
+</ParamField>
+
+<ParamField path="cell" type="CGFloat" default="32">
+  Spacing for table cells.
+</ParamField>
+
+### Example
+
+```swift
+var theme = MarkdownTheme()
+theme.spacings.general = 12
+theme.spacings.list = 10
+theme.spacings.final = 20
+```
+
+---
+
+## Sizes
+
+Controls the size of visual elements.
+
+### Declaration
+
+```swift
+public struct Sizes: Equatable
+```
+
+### Properties
+
+<ParamField path="bullet" type="CGFloat" default="4">
+  The diameter of bullet points in unordered lists.
+</ParamField>
+
+### Example
+
+```swift
+var theme = MarkdownTheme()
+theme.sizes.bullet = 6
+```
+
+---
+
+## Table
+
+Controls the styling of markdown tables.
+
+### Declaration
+
+```swift
+public struct Table: Equatable
+```
+
+### Properties
+
+#### Border and Shape
+
+<ParamField path="cornerRadius" type="CGFloat" default="8">
+  The corner radius applied to table borders.
+</ParamField>
+
+<ParamField path="borderWidth" type="CGFloat" default="1">
+  The width of table borders.
+</ParamField>
+
+<ParamField path="borderColor" type="UIColor / NSColor">
+  The color of table borders.
+  
+  **Default (iOS/visionOS):** `UIColor.separator`
+  
+  **Default (macOS):** `NSColor.separatorColor`
+</ParamField>
+
+#### Cell Colors
+
+<ParamField path="headerBackgroundColor" type="UIColor / NSColor">
+  Background color for table header cells.
+  
+  **Default (iOS/visionOS):** `UIColor.systemGray6`
+  
+  **Default (macOS):** `NSColor.windowBackgroundColor`
+</ParamField>
+
+<ParamField path="cellBackgroundColor" type="UIColor / NSColor">
+  Background color for standard table cells.
+  
+  **Default:** `UIColor.clear` / `NSColor.clear`
+</ParamField>
+
+<ParamField path="stripeCellBackgroundColor" type="UIColor / NSColor">
+  Background color for alternating table rows (striped rows).
+  
+  **Default:** `UIColor.systemGray.withAlphaComponent(0.03)` / `NSColor.systemGray.withAlphaComponent(0.03)`
+  
+  Creates a subtle stripe effect for better readability.
+</ParamField>
+
+### Example
+
+```swift
+var theme = MarkdownTheme()
+
+// Customize table appearance
+theme.table.cornerRadius = 12
+theme.table.borderWidth = 2
+theme.table.borderColor = .systemGray3
+
+// Customize cell colors
+theme.table.headerBackgroundColor = .systemBlue.withAlphaComponent(0.1)
+theme.table.stripeCellBackgroundColor = .systemGray.withAlphaComponent(0.05)
+```
+
+---
+
+## Image
+
+Controls the styling of images in markdown content.
+
+### Declaration
+
+```swift
+public struct Image: Equatable
+```
+
+### Properties
+
+<ParamField path="cornerRadius" type="CGFloat" default="4">
+  The corner radius applied to images.
+</ParamField>
+
+<ParamField path="maxWidthFraction" type="CGFloat" default="1.0">
+  The maximum width of images as a fraction of the available width.
+  
+  - `1.0` = 100% of available width
+  - `0.5` = 50% of available width
+  
+  Use values between 0.0 and 1.0 to constrain image width.
+</ParamField>
+
+<ParamField path="placeholderColor" type="UIColor / NSColor">
+  The color displayed while images are loading.
+  
+  **Default (iOS/visionOS):** `UIColor.systemGray5`
+  
+  **Default (macOS):** `NSColor.windowBackgroundColor`
+</ParamField>
+
+### Example
+
+```swift
+var theme = MarkdownTheme()
+
+// Round image corners more
+theme.image.cornerRadius = 8
+
+// Limit images to 80% width
+theme.image.maxWidthFraction = 0.8
+
+// Custom placeholder color
+theme.image.placeholderColor = .systemGray4
+```
+
+---
+
+## Platform Types
+
+All color properties use platform-specific types:
+- **iOS/visionOS:** `UIColor` from UIKit
+- **macOS:** `NSColor` from AppKit
+
+All size and spacing properties use `CGFloat`, which is available on all platforms.

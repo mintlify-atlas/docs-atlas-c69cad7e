@@ -1,0 +1,149 @@
+---
+title: ReusableViewProvider
+description: Manages view recycling for code blocks and tables to improve rendering performance
+---
+
+`ReusableViewProvider` manages object pools for reusable views like code blocks and tables, improving performance when rendering large markdown documents with many complex elements.
+
+## Class Definition
+
+```swift
+public final class ReusableViewProvider
+```
+
+## Overview
+
+The provider maintains separate pools for different view types (CodeView and TableView) and handles view acquisition, recycling, and ordering. This reduces memory allocation overhead and improves scrolling performance.
+
+## Initialization
+
+```swift
+public init()
+```
+
+Creates a new reusable view provider with empty object pools.
+
+## Usage
+
+### Basic Usage
+
+```swift
+let viewProvider = ReusableViewProvider()
+let markdownView = MarkdownTextView(viewProvider: viewProvider)
+```
+
+The provider is typically created once and passed to `MarkdownTextView` during initialization. You can share a single provider across multiple markdown views if needed.
+
+### Shared Provider Pattern
+
+```swift
+class MarkdownRenderer {
+    let sharedProvider = ReusableViewProvider()
+    
+    func createView() -> MarkdownTextView {
+        return MarkdownTextView(viewProvider: sharedProvider)
+    }
+}
+```
+
+## Internal Architecture
+
+### View Pooling
+
+The provider maintains two internal object pools:
+
+- **Code View Pool**: Recycles `CodeView` instances for syntax-highlighted code blocks
+- **Table View Pool**: Recycles `TableView` instances for markdown tables
+
+### View Lifecycle
+
+1. **Acquisition**: When `MarkdownTextView` needs a view, it acquires one from the pool
+2. **Usage**: The view is configured and displayed in the markdown content
+3. **Stashing**: When content updates, unused views are returned to the pool
+4. **Reordering**: Views are reordered to match document structure, minimizing visual glitches
+
+### Thread Safety
+
+The provider uses internal locking to ensure thread-safe access to view pools.
+
+## Performance Benefits
+
+<Info>
+View recycling provides significant performance improvements:
+- Reduces memory allocations for complex views
+- Minimizes view hierarchy changes during updates
+- Improves scrolling performance in long documents
+- Reduces frame drops during content updates
+</Info>
+
+## Default Behavior
+
+If you don't provide a custom `ReusableViewProvider`, `MarkdownTextView` creates its own:
+
+```swift
+let markdownView = MarkdownTextView() // Uses default ReusableViewProvider()
+```
+
+This is suitable for most use cases. Only create a custom provider if you need to share view pools across multiple markdown views.
+
+## Recycled View Types
+
+### CodeView
+
+Used for rendering fenced code blocks with syntax highlighting:
+
+```markdown
+\`\`\`swift
+let message = "Hello, world!"
+print(message)
+\`\`\`
+```
+
+### TableView
+
+Used for rendering markdown tables:
+
+```markdown
+| Header 1 | Header 2 |
+|----------|----------|
+| Cell 1   | Cell 2   |
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Single View" icon="file">
+    Use the default provider when rendering a single markdown view
+  </Card>
+  <Card title="Multiple Views" icon="files">
+    Share a provider across multiple views to maximize pooling efficiency
+  </Card>
+  <Card title="Memory Management" icon="memory">
+    Providers automatically manage pool sizes - no manual cleanup needed
+  </Card>
+  <Card title="Thread Safety" icon="lock">
+    Safe to pass the same provider to views on different threads
+  </Card>
+</CardGroup>
+
+## Example: Multi-Pane Markdown Editor
+
+```swift
+class MarkdownEditor {
+    let viewProvider = ReusableViewProvider()
+    
+    lazy var previewPane: MarkdownTextView = {
+        MarkdownTextView(viewProvider: viewProvider)
+    }()
+    
+    lazy var comparePane: MarkdownTextView = {
+        MarkdownTextView(viewProvider: viewProvider)
+    }()
+    
+    func updateContent(_ markdown: String) {
+        // Both views share the same view pool
+        previewPane.setMarkdown(string: markdown)
+        comparePane.setMarkdown(string: markdown)
+    }
+}
+```

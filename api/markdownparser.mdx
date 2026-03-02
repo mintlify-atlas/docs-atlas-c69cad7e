@@ -1,0 +1,196 @@
+---
+title: MarkdownParser
+description: Core class for parsing markdown text into structured AST nodes
+---
+
+`MarkdownParser` is the main class for converting markdown text into a structured abstract syntax tree (AST). It uses cmark-gfm under the hood and supports GitHub Flavored Markdown extensions including tables, task lists, and strikethrough.
+
+## Initialization
+
+```swift
+public init()
+```
+
+Creates a new markdown parser instance.
+
+```swift
+let parser = MarkdownParser()
+```
+
+## Methods
+
+### parse()
+
+Parses markdown text into a complete document AST.
+
+```swift
+public func parse(_ markdown: String) -> ParseResult
+```
+
+<ParamField path="markdown" type="String" required>
+  The markdown text to parse
+</ParamField>
+
+<ResponseField name="ParseResult" type="ParseResult">
+  Contains the parsed document nodes and math context mapping
+  
+  <ResponseField name="document" type="[MarkdownBlockNode]">
+    Array of root-level block nodes representing the document structure
+  </ResponseField>
+  
+  <ResponseField name="mathContext" type="[Int: String]">
+    Dictionary mapping math replacement identifiers to their original LaTeX content
+  </ResponseField>
+</ResponseField>
+
+#### Example
+
+```swift
+let parser = MarkdownParser()
+let result = parser.parse("# Hello World\n\nThis is **bold** text.")
+print(result.document) // [.heading(level: 1, ...), .paragraph(...)]
+```
+
+### parseIncremental()
+
+Performs incremental parsing by reusing previously parsed blocks when possible. This is optimized for real-time editing scenarios where only the end of the document changes.
+
+```swift
+public func parseIncremental(
+    previousMarkdown: String,
+    newMarkdown: String,
+    previousBlocks: [MarkdownBlockNode],
+    previousRanges: [RootBlockRange]? = nil
+) -> IncrementalParseResult?
+```
+
+<ParamField path="previousMarkdown" type="String" required>
+  The previous version of the markdown text
+</ParamField>
+
+<ParamField path="newMarkdown" type="String" required>
+  The new version of the markdown text (must be longer than previous)
+</ParamField>
+
+<ParamField path="previousBlocks" type="[MarkdownBlockNode]" required>
+  The previously parsed block nodes from the previous markdown
+</ParamField>
+
+<ParamField path="previousRanges" type="[RootBlockRange]?" default="nil">
+  Optional cached ranges from previous parsing. If nil, they will be computed.
+</ParamField>
+
+<ResponseField name="IncrementalParseResult" type="IncrementalParseResult?">
+  Returns nil if incremental parsing is not applicable, otherwise returns the incremental result
+  
+  <ResponseField name="stablePrefixBlockCount" type="Int">
+    Number of blocks from the previous parse that remain unchanged
+  </ResponseField>
+  
+  <ResponseField name="tailResult" type="ParseResult">
+    Parse result for the changed portion of the document
+  </ResponseField>
+  
+  <ResponseField name="blockRanges" type="[RootBlockRange]">
+    Updated block ranges for all blocks in the new document
+  </ResponseField>
+</ResponseField>
+
+#### Example
+
+```swift
+let parser = MarkdownParser()
+let initialText = "# Title\n\nParagraph 1"
+let initialResult = parser.parse(initialText)
+
+let newText = "# Title\n\nParagraph 1\n\nParagraph 2"
+if let incrementalResult = parser.parseIncremental(
+    previousMarkdown: initialText,
+    newMarkdown: newText,
+    previousBlocks: initialResult.document
+) {
+    // Reuse first N blocks, append tail
+    let updatedBlocks = Array(initialResult.document.prefix(incrementalResult.stablePrefixBlockCount)) 
+        + incrementalResult.tailResult.document
+}
+```
+
+### parseBlockRange()
+
+Computes the source range of each root-level block in the markdown document without performing full parsing.
+
+```swift
+public func parseBlockRange(_ markdown: String) -> [RootBlockRange]
+```
+
+<ParamField path="markdown" type="String" required>
+  The markdown text to analyze
+</ParamField>
+
+<ResponseField name="[RootBlockRange]" type="[RootBlockRange]">
+  Array of range information for each root block
+  
+  <ResponseField name="type" type="MarkdownNodeType">
+    The type of the block node
+  </ResponseField>
+  
+  <ResponseField name="startIndex" type="String.Index">
+    Starting position in the source text
+  </ResponseField>
+  
+  <ResponseField name="endIndex" type="String.Index">
+    Ending position in the source text
+  </ResponseField>
+  
+  <ResponseField name="outputBlockCount" type="Int">
+    Number of blocks this root node will produce after transformation
+  </ResponseField>
+</ResponseField>
+
+#### Example
+
+```swift
+let parser = MarkdownParser()
+let ranges = parser.parseBlockRange("# Heading\n\nParagraph")
+for range in ranges {
+    print("Block type: \(range.type), outputs \(range.outputBlockCount) blocks")
+}
+```
+
+## Types
+
+### ParseResult
+
+```swift
+public struct ParseResult {
+    public let document: [MarkdownBlockNode]
+    public let mathContext: [Int: String]
+}
+```
+
+The result of parsing markdown text.
+
+### IncrementalParseResult
+
+```swift
+public struct IncrementalParseResult {
+    public let stablePrefixBlockCount: Int
+    public let tailResult: ParseResult
+    public let blockRanges: [RootBlockRange]
+}
+```
+
+The result of incremental parsing.
+
+### RootBlockRange
+
+```swift
+public struct RootBlockRange {
+    public let type: MarkdownNodeType
+    public let startIndex: String.Index
+    public let endIndex: String.Index
+    public let outputBlockCount: Int
+}
+```
+
+Describes the source location and output characteristics of a root block.

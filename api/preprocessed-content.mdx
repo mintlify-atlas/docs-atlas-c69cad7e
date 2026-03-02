@@ -1,0 +1,211 @@
+---
+title: PreprocessedContent
+description: Preprocessed markdown content with parsed blocks, rendered math, and syntax highlighting
+---
+
+`PreprocessedContent` is a nested class within `MarkdownTextView` that encapsulates preprocessed markdown content including parsed block nodes, rendered math equations, syntax-highlighted code, and image sources.
+
+## Class Definition
+
+```swift
+public final class MarkdownTextView.PreprocessedContent
+```
+
+## Properties
+
+<ParamField path="blocks" type="[MarkdownBlockNode]" readonly>
+  Array of parsed markdown block nodes representing the document structure.
+</ParamField>
+
+<ParamField path="rendered" type="RenderedTextContent.Map" readonly>
+  Map of rendered math content keyed by replacement text identifiers. Type alias for `[String: RenderedTextContent]`.
+</ParamField>
+
+<ParamField path="highlightMaps" type="[Int: CodeHighlighter.HighlightMap]" readonly>
+  Map of syntax highlighting color ranges for code blocks, keyed by content hash.
+</ParamField>
+
+## Initializers
+
+### Empty Initializer
+
+Creates an empty preprocessed content instance.
+
+```swift
+public init()
+```
+
+### Manual Initializer
+
+Creates preprocessed content with manually provided components.
+
+```swift
+public init(
+    blocks: [MarkdownBlockNode],
+    rendered: RenderedTextContent.Map,
+    highlightMaps: [Int: CodeHighlighter.HighlightMap],
+    imageSources: Set<String> = []
+)
+```
+
+<ParamField path="blocks" type="[MarkdownBlockNode]" required>
+  Array of parsed markdown block nodes.
+</ParamField>
+
+<ParamField path="rendered" type="RenderedTextContent.Map" required>
+  Map of rendered math content.
+</ParamField>
+
+<ParamField path="highlightMaps" type="[Int: CodeHighlighter.HighlightMap]" required>
+  Map of syntax highlighting data for code blocks.
+</ParamField>
+
+<ParamField path="imageSources" type="Set<String>" default="[]">
+  Set of image source URLs to preload.
+</ParamField>
+
+### Parser Result Initializer
+
+Creates preprocessed content from a parser result. Performs both code highlighting and math rendering on the calling thread.
+
+```swift
+public init(parserResult: MarkdownParser.ParseResult, theme: MarkdownTheme)
+```
+
+<ParamField path="parserResult" type="MarkdownParser.ParseResult" required>
+  The parser result containing the markdown document.
+</ParamField>
+
+<ParamField path="theme" type="MarkdownTheme" required>
+  The theme to use for rendering and highlighting.
+</ParamField>
+
+<Warning>
+This initializer performs math rendering which requires UIKit trait access. Use the `backgroundSafe` initializer variant for background queue initialization.
+</Warning>
+
+### Background-Safe Initializer
+
+Creates preprocessed content with code highlighting done on the calling thread and math rendering deferred. Use this from background queues where UIKit trait access is unavailable.
+
+```swift
+public init(
+    parserResult: MarkdownParser.ParseResult,
+    theme: MarkdownTheme,
+    backgroundSafe: Bool
+)
+```
+
+<ParamField path="parserResult" type="MarkdownParser.ParseResult" required>
+  The parser result containing the markdown document.
+</ParamField>
+
+<ParamField path="theme" type="MarkdownTheme" required>
+  The theme to use for rendering and highlighting.
+</ParamField>
+
+<ParamField path="backgroundSafe" type="Bool" required>
+  If `true`, defers math rendering for later completion on the main thread. Code highlighting is performed immediately as it's thread-safe.
+</ParamField>
+
+<Info>
+When `backgroundSafe` is `true`, you must call `completeMathRendering(parserResult:theme:)` on the main thread to finish math rendering.
+</Info>
+
+## Methods
+
+### completeMathRendering
+
+Fills in math-rendered content from the main thread after background initialization. Use this to complete preprocessing started with the `backgroundSafe` initializer.
+
+```swift
+public func completeMathRendering(
+    parserResult: MarkdownParser.ParseResult,
+    theme: MarkdownTheme
+) -> PreprocessedContent
+```
+
+<ParamField path="parserResult" type="MarkdownParser.ParseResult" required>
+  The parser result used during initial preprocessing.
+</ParamField>
+
+<ParamField path="theme" type="MarkdownTheme" required>
+  The theme to use for math rendering.
+</ParamField>
+
+<ResponseField name="content" type="PreprocessedContent">
+  A new PreprocessedContent instance with math rendering completed.
+</ResponseField>
+
+<Warning>
+This method must be called on the main thread as it performs math rendering that requires UIKit trait access.
+</Warning>
+
+## Type Aliases
+
+### RenderedTextContent.Map
+
+```swift
+public typealias RenderedTextContent.Map = [String: RenderedTextContent]
+```
+
+A dictionary mapping replacement text identifiers to rendered math content.
+
+### CodeHighlighter.HighlightMap
+
+```swift
+public typealias CodeHighlighter.HighlightMap = [NSRange: PlatformColor]
+```
+
+A dictionary mapping text ranges to syntax highlighting colors.
+
+## Usage Patterns
+
+### Simple Synchronous Usage
+
+```swift
+let parser = MarkdownParser()
+let result = parser.parse("# Hello\n\nThis is **markdown**.")
+let content = PreprocessedContent(parserResult: result, theme: .default)
+markdownView.setMarkdown(content)
+```
+
+### Background Processing with Deferred Math Rendering
+
+```swift
+DispatchQueue.global(qos: .userInitiated).async {
+    let parser = MarkdownParser()
+    let result = parser.parse(markdown)
+    let partial = PreprocessedContent(
+        parserResult: result,
+        theme: theme,
+        backgroundSafe: true
+    )
+    
+    DispatchQueue.main.async {
+        let complete = partial.completeMathRendering(
+            parserResult: result,
+            theme: theme
+        )
+        markdownView.setMarkdown(complete)
+    }
+}
+```
+
+### Manual Construction
+
+```swift
+let content = PreprocessedContent(
+    blocks: blocks,
+    rendered: renderedMath,
+    highlightMaps: codeHighlights,
+    imageSources: ["https://example.com/image.png"]
+)
+```
+
+## Performance Considerations
+
+- **Code highlighting** is thread-safe and can be performed on background queues
+- **Math rendering** requires main thread access for UIKit trait collection
+- Images are automatically preloaded asynchronously when PreprocessedContent is created
+- The `backgroundSafe` initializer pattern enables optimal background processing

@@ -1,0 +1,171 @@
+---
+title: MarkdownTextView
+description: A view that renders markdown with syntax highlighting and interactive elements
+---
+
+`MarkdownTextView` is the primary view component for rendering markdown content with support for syntax highlighting, math equations, tables, and interactive links.
+
+## Class Definition
+
+```swift
+public final class MarkdownTextView: UIView // iOS
+public final class MarkdownTextView: NSView // macOS
+```
+
+## Initialization
+
+<ParamField path="viewProvider" type="ReusableViewProvider" default=".init()">
+  Optional provider for recycling views like code blocks and tables. Creates a new provider if not specified.
+</ParamField>
+
+```swift
+public init(viewProvider: ReusableViewProvider = .init())
+```
+
+## Properties
+
+### Interactive Handlers
+
+<ParamField path="linkHandler" type="((LinkPayload, NSRange, CGPoint) -> Void)?">
+  Callback invoked when a link is tapped. Receives the link payload (URL or string), text range, and tap location.
+</ParamField>
+
+<ParamField path="imageTapHandler" type="((String, CGPoint) -> Void)?">
+  Callback invoked when an image is tapped. Receives the image source URL and tap location.
+</ParamField>
+
+<ParamField path="codePreviewHandler" type="((String?, NSAttributedString) -> Void)?">
+  Callback invoked for code block previews. Receives the optional language identifier and attributed code content.
+</ParamField>
+
+### Appearance
+
+<ParamField path="theme" type="MarkdownTheme" default=".default">
+  The theme used to style markdown elements including fonts, colors, and spacing. Setting this property triggers a re-render.
+</ParamField>
+
+### Content
+
+<ParamField path="document" type="PreprocessedContent" readonly>
+  The currently rendered preprocessed markdown content. This property is read-only.
+</ParamField>
+
+<ParamField path="textView" type="LTXLabel" readonly>
+  The underlying text view that displays the rendered content. This property is read-only.
+</ParamField>
+
+### Performance
+
+<ParamField path="throttleInterval" type="TimeInterval?" default="1/20">
+  Throttle interval for content updates in seconds. Defaults to 20 FPS (0.05 seconds). Set to `nil` to disable throttling.
+</ParamField>
+
+<ParamField path="trackedScrollView" type="UIScrollView?" readonly>
+  The scroll view tracked for selection updates. Set via `bindContentOffset(from:)`. Read-only.
+</ParamField>
+
+## Methods
+
+### setMarkdown
+
+#### Set Preprocessed Content
+
+Sets preprocessed markdown content for rendering. This method uses the internal Combine pipeline with throttling.
+
+```swift
+public func setMarkdown(_ content: PreprocessedContent)
+```
+
+<ParamField path="content" type="PreprocessedContent" required>
+  The preprocessed markdown content to render.
+</ParamField>
+
+#### Set Raw Markdown String
+
+Sets raw markdown string. Parsing, syntax highlighting, and math rendering are performed on a background queue. Cancels any in-flight preprocessing when new content arrives.
+
+```swift
+public func setMarkdown(string: String)
+```
+
+<ParamField path="string" type="String" required>
+  The raw markdown string to parse and render.
+</ParamField>
+
+### setMarkdownManually
+
+Sets preprocessed content directly, bypassing the Combine pipeline. Use this for synchronous updates without throttling.
+
+```swift
+public func setMarkdownManually(_ content: PreprocessedContent)
+```
+
+<ParamField path="content" type="PreprocessedContent" required>
+  The preprocessed markdown content to render immediately.
+</ParamField>
+
+<Warning>
+This method must be called on the main thread.
+</Warning>
+
+### reset
+
+Resets the view to an empty state, clearing all content and cached rendering data.
+
+```swift
+public func reset()
+```
+
+<Warning>
+This method must be called on the main thread.
+</Warning>
+
+### bindContentOffset
+
+Binds text selection updates to a scroll view's content offset changes.
+
+```swift
+public func bindContentOffset(from scrollView: UIScrollView?) // iOS
+public func bindContentOffset(from scrollView: NSScrollView?) // macOS
+```
+
+<ParamField path="scrollView" type="UIScrollView? / NSScrollView?" required>
+  The scroll view to track for selection updates, or `nil` to unbind.
+</ParamField>
+
+### boundingSize
+
+Calculates the bounding size for the markdown content at a given width.
+
+```swift
+public func boundingSize(for width: CGFloat) -> CGSize
+```
+
+<ParamField path="width" type="CGFloat" required>
+  The maximum width constraint.
+</ParamField>
+
+<ResponseField name="size" type="CGSize">
+  The calculated size that fits the content.
+</ResponseField>
+
+## Platform Support
+
+MarkdownTextView is available on:
+- iOS (inherits from `UIView`)
+- macOS (inherits from `NSView`)
+- visionOS (via `UIView`)
+
+## Example
+
+```swift
+let markdownView = MarkdownTextView()
+markdownView.theme = .default
+markdownView.linkHandler = { payload, range, location in
+    if case .url(let url) = payload {
+        UIApplication.shared.open(url)
+    }
+}
+
+markdownView.setMarkdown(string: "# Hello\n\nThis is **markdown** content.")
+```

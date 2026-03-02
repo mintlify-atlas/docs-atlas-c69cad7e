@@ -1,0 +1,338 @@
+---
+title: TableView
+description: A view component that renders markdown tables with grid layout and styling
+---
+
+## Overview
+
+`TableView` is a native view component (UIView/NSView) that renders markdown tables with features including header rows, striped styling, grid borders, and interactive cell content. It uses `GridView` for visual rendering and `TableViewCellManager` for cell management.
+
+## Class Definition
+
+<CodeGroup>
+```swift UIKit
+final class TableView: UIView
+```
+
+```swift AppKit
+final class TableView: NSView
+```
+</CodeGroup>
+
+## Type Aliases
+
+```swift
+typealias Rows = [NSAttributedString]
+```
+
+Represents a single row in the table as an array of attributed strings.
+
+## Properties
+
+<ParamField path="contents" type="[Rows]" default="[]">
+  A 2D array representing table rows and columns. Each element is an `NSAttributedString` with rich text formatting.
+  
+  ```swift
+  private(set) var contents: [Rows]
+  ```
+  
+  <Note>This property is read-only. Use `setContents(_:)` to update table data.</Note>
+</ParamField>
+
+<ParamField path="linkHandler" type="((LinkPayload, NSRange, CGPoint) -> Void)?" default="nil">
+  Closure called when a link in a table cell is tapped.
+  
+  ```swift
+  var linkHandler: ((LinkPayload, NSRange, CGPoint) -> Void)?
+  ```
+  
+  **Parameters:**
+  - `LinkPayload`: Either `.url(URL)` or `.string(String)`
+  - `NSRange`: The range of the link in the cell text
+  - `CGPoint`: The tap location in MarkdownView coordinates
+</ParamField>
+
+<ParamField path="numberOfRows" type="Int">
+  Returns the total number of rows in the table.
+  
+  ```swift
+  private var numberOfRows: Int { contents.count }
+  ```
+</ParamField>
+
+<ParamField path="numberOfColumns" type="Int">
+  Returns the number of columns (based on the first row).
+  
+  ```swift
+  private var numberOfColumns: Int { contents.first?.count ?? 0 }
+  ```
+</ParamField>
+
+<ParamField path="intrinsicContentHeight" type="CGFloat">
+  The calculated height of the table content.
+  
+  ```swift
+  var intrinsicContentHeight: CGFloat
+  ```
+</ParamField>
+
+## Methods
+
+<ParamField path="setContents(_:)" type="func">
+  Sets the table contents. Automatically processes `<br>` tags to newlines.
+  
+  ```swift
+  func setContents(_ contents: [Rows])
+  ```
+  
+  **Parameters:**
+  - `contents`: 2D array of attributed strings representing table cells
+</ParamField>
+
+<ParamField path="setTheme(_:)" type="func">
+  Updates the table's visual theme.
+  
+  ```swift
+  func setTheme(_ theme: MarkdownTheme)
+  ```
+  
+  **Parameters:**
+  - `theme`: The markdown theme to apply
+</ParamField>
+
+## Layout Configuration
+
+Internal constants control the table layout:
+
+```swift
+private let tableViewPadding: CGFloat = 2
+private let cellPadding: CGFloat = 10
+private let maximumCellWidth: CGFloat = 200
+```
+
+## GridView
+
+### Overview
+
+`GridView` renders the visual grid structure including borders, header background, and alternating row stripes.
+
+```swift
+final class GridView: UIView // or NSView
+```
+
+### Properties
+
+<ParamField path="padding" type="CGFloat" default="2">
+  Padding around the grid.
+  
+  ```swift
+  var padding: CGFloat
+  ```
+</ParamField>
+
+### Methods
+
+<ParamField path="update(widths:heights:)" type="func">
+  Updates the grid dimensions with column widths and row heights.
+  
+  ```swift
+  func update(widths: [CGFloat], heights: [CGFloat])
+  ```
+  
+  **Parameters:**
+  - `widths`: Array of column widths
+  - `heights`: Array of row heights
+</ParamField>
+
+<ParamField path="setTheme(_:)" type="func">
+  Applies theme colors to the grid (borders, backgrounds).
+  
+  ```swift
+  func setTheme(_ theme: MarkdownTheme)
+  ```
+</ParamField>
+
+<ParamField path="setHeaderRow(_:)" type="func">
+  Enables or disables header row styling.
+  
+  ```swift
+  func setHeaderRow(_ hasHeader: Bool)
+  ```
+</ParamField>
+
+### Visual Layers
+
+The grid view uses multiple Core Animation layers:
+- `backgroundLayer`: Base cell background
+- `stripeLayer`: Alternating row backgrounds
+- `headerBackgroundLayer`: First row background
+- `shapeLayer`: Border lines
+
+## TableViewCellManager
+
+### Overview
+
+`TableViewCellManager` manages the creation, reuse, and layout of individual table cells.
+
+```swift
+final class TableViewCellManager
+```
+
+### Properties
+
+<ParamField path="cells" type="[LTXLabel]">
+  Array of cell views.
+  
+  ```swift
+  private(set) var cells: [LTXLabel]
+  ```
+</ParamField>
+
+<ParamField path="cellSizes" type="[CGSize]">
+  Array of calculated cell sizes.
+  
+  ```swift
+  private(set) var cellSizes: [CGSize]
+  ```
+</ParamField>
+
+<ParamField path="widths" type="[CGFloat]">
+  Array of column widths.
+  
+  ```swift
+  private(set) var widths: [CGFloat]
+  ```
+</ParamField>
+
+<ParamField path="heights" type="[CGFloat]">
+  Array of row heights.
+  
+  ```swift
+  private(set) var heights: [CGFloat]
+  ```
+</ParamField>
+
+### Methods
+
+<ParamField path="configureCells(for:in:cellPadding:maximumCellWidth:)" type="func">
+  Configures cells for the given content. Performs diff-based updates for performance.
+  
+  ```swift
+  func configureCells(
+      for contents: [[NSAttributedString]],
+      in containerView: PlatformView,
+      cellPadding: CGFloat,
+      maximumCellWidth: CGFloat
+  )
+  ```
+  
+  **Parameters:**
+  - `contents`: 2D array of cell contents
+  - `containerView`: Parent view to add cells to
+  - `cellPadding`: Internal cell padding
+  - `maximumCellWidth`: Maximum width constraint for cells
+</ParamField>
+
+<ParamField path="setTheme(_:)" type="func">
+  Updates the theme for all cells.
+  
+  ```swift
+  func setTheme(_ theme: MarkdownTheme)
+  ```
+</ParamField>
+
+<ParamField path="setDelegate(_:)" type="func">
+  Sets the delegate for all cells (for link handling).
+  
+  ```swift
+  func setDelegate(_ delegate: LTXLabelDelegate?)
+  ```
+</ParamField>
+
+## Theme Configuration
+
+Tables use the `MarkdownTheme.Table` configuration:
+
+```swift
+public struct Table: Equatable {
+    public var cornerRadius: CGFloat = 8
+    public var borderWidth: CGFloat = 1
+    public var borderColor: PlatformColor = .separator
+    public var headerBackgroundColor: PlatformColor = .systemGray6 // UIKit
+    public var cellBackgroundColor: PlatformColor = .clear
+    public var stripeCellBackgroundColor: PlatformColor = .systemGray.withAlphaComponent(0.03)
+}
+```
+
+## Example Usage
+
+```swift
+let tableView = TableView()
+
+// Prepare table data
+let headers: [NSAttributedString] = [
+    NSAttributedString(string: "Name"),
+    NSAttributedString(string: "Age"),
+    NSAttributedString(string: "City")
+]
+
+let row1: [NSAttributedString] = [
+    NSAttributedString(string: "Alice"),
+    NSAttributedString(string: "30"),
+    NSAttributedString(string: "New York")
+]
+
+let row2: [NSAttributedString] = [
+    NSAttributedString(string: "Bob"),
+    NSAttributedString(string: "25"),
+    NSAttributedString(string: "San Francisco")
+]
+
+tableView.setContents([headers, row1, row2])
+tableView.setTheme(.default)
+
+// Handle link taps
+tableView.linkHandler = { payload, range, location in
+    switch payload {
+    case .url(let url):
+        print("Link tapped: \(url)")
+    case .string(let str):
+        print("Link string: \(str)")
+    }
+}
+```
+
+## Features
+
+### Header Row Styling
+
+The first row is automatically styled as a header with:
+- Bold text
+- Different background color
+- Rounded top corners
+
+### Alternating Row Colors
+
+Data rows (excluding header) have alternating background colors for better readability.
+
+### Content Processing
+
+`<br>` tags in cell content are automatically converted to newline characters.
+
+### Performance Optimization
+
+The table manager uses diff-based updates:
+- Only changed cells are reconfigured
+- Cell sizes are cached when layout constraints remain the same
+- Content fingerprinting prevents unnecessary updates
+
+## Accessibility
+
+- `accessibilityLabel`: "Table, {n} rows, {m} columns"
+- Individual cells are selectable and accessible
+- Proper VoiceOver navigation support
+
+## Related Components
+
+- [GridView](/api/table-view#gridview) - Grid rendering
+- [MarkdownTheme](/api/markdown-theme) - Theme customization

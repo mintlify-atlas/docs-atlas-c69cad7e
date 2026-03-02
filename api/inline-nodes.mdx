@@ -1,0 +1,355 @@
+---
+title: MarkdownInlineNode
+description: Enum representing inline-level elements within markdown blocks
+---
+
+`MarkdownInlineNode` is an enum that represents all inline-level elements in a parsed markdown document. Inline nodes are used within block elements to represent formatted text, links, images, code spans, and other inline content.
+
+## Definition
+
+```swift
+public enum MarkdownInlineNode: Hashable, Sendable, Equatable, Codable
+```
+
+## Enum Cases
+
+### text
+
+Plain text content.
+
+```swift
+case text(String)
+```
+
+<ResponseField name="String" type="String" required>
+  The raw text content
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "Hello world"
+.text("Hello world")
+```
+
+### code
+
+Inline code span.
+
+```swift
+case code(String)
+```
+
+<ResponseField name="String" type="String" required>
+  The code content (without the surrounding backticks)
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "`let x = 42`"
+.code("let x = 42")
+```
+
+### emphasis
+
+Emphasized (italic) text.
+
+```swift
+case emphasis(children: [MarkdownInlineNode])
+```
+
+<ResponseField name="children" type="[MarkdownInlineNode]" required>
+  Nested inline nodes that are emphasized
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "*italic text*" or "_italic text_"
+.emphasis(children: [.text("italic text")])
+
+// Markdown: "*italic with **bold** inside*"
+.emphasis(children: [
+    .text("italic with "),
+    .strong(children: [.text("bold")]),
+    .text(" inside")
+])
+```
+
+### strong
+
+Strong (bold) text.
+
+```swift
+case strong(children: [MarkdownInlineNode])
+```
+
+<ResponseField name="children" type="[MarkdownInlineNode]" required>
+  Nested inline nodes that are bold
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "**bold text**" or "__bold text__"
+.strong(children: [.text("bold text")])
+```
+
+### strikethrough
+
+Strikethrough text (GitHub Flavored Markdown extension).
+
+```swift
+case strikethrough(children: [MarkdownInlineNode])
+```
+
+<ResponseField name="children" type="[MarkdownInlineNode]" required>
+  Nested inline nodes that have strikethrough formatting
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "~~deleted text~~"
+.strikethrough(children: [.text("deleted text")])
+```
+
+### link
+
+A hyperlink.
+
+```swift
+case link(destination: String, children: [MarkdownInlineNode])
+```
+
+<ResponseField name="destination" type="String" required>
+  The URL or reference the link points to
+</ResponseField>
+
+<ResponseField name="children" type="[MarkdownInlineNode]" required>
+  Inline nodes representing the link text
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "[Click here](https://example.com)"
+.link(
+    destination: "https://example.com",
+    children: [.text("Click here")]
+)
+
+// Markdown: "[**Bold link**](https://example.com)"
+.link(
+    destination: "https://example.com",
+    children: [.strong(children: [.text("Bold link")])]
+)
+```
+
+### image
+
+An embedded image.
+
+```swift
+case image(source: String, children: [MarkdownInlineNode])
+```
+
+<ResponseField name="source" type="String" required>
+  The URL or path to the image file
+</ResponseField>
+
+<ResponseField name="children" type="[MarkdownInlineNode]" required>
+  Inline nodes representing the alt text
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "![Alt text](image.png)"
+.image(
+    source: "image.png",
+    children: [.text("Alt text")]
+)
+```
+
+### html
+
+Raw HTML content.
+
+```swift
+case html(String)
+```
+
+<ResponseField name="String" type="String" required>
+  Raw HTML string
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "Text with <span class='highlight'>HTML</span>"
+.html("<span class='highlight'>")
+.text("HTML")
+.html("</span>")
+```
+
+### softBreak
+
+A soft line break (newline in source that doesn't create a `<br>`).
+
+```swift
+case softBreak
+```
+
+#### Example
+
+```swift
+// Markdown: "Line 1\nLine 2" (single newline)
+.text("Line 1")
+.softBreak
+.text("Line 2")
+```
+
+### lineBreak
+
+A hard line break (creates a `<br>` in HTML).
+
+```swift
+case lineBreak
+```
+
+#### Example
+
+```swift
+// Markdown: "Line 1  \nLine 2" (two spaces before newline)
+.text("Line 1")
+.lineBreak
+.text("Line 2")
+```
+
+### math
+
+A mathematical expression in LaTeX format.
+
+```swift
+case math(content: String, replacementIdentifier: String)
+```
+
+<ResponseField name="content" type="String" required>
+  The LaTeX math expression
+</ResponseField>
+
+<ResponseField name="replacementIdentifier" type="String" required>
+  Unique identifier used to look up the original expression in the ParseResult's mathContext
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "$E = mc^2$"
+.math(
+    content: "E = mc^2",
+    replacementIdentifier: "<<MATH_0>>"
+)
+
+// The original LaTeX is also stored in ParseResult.mathContext:
+// mathContext[0] = "E = mc^2"
+```
+
+## Properties
+
+### children
+
+Gets or sets the child nodes for container inline nodes.
+
+```swift
+var children: [MarkdownInlineNode] { get set }
+```
+
+Returns child nodes for `.emphasis`, `.strong`, `.strikethrough`, `.link`, and `.image`. Returns empty array for leaf nodes. Setting this property updates the children for container nodes.
+
+#### Example
+
+```swift
+var node = MarkdownInlineNode.emphasis(children: [.text("old")])
+node.children = [.text("new")]  // Now: .emphasis(children: [.text("new")])
+```
+
+## Usage Examples
+
+### Basic Text Formatting
+
+```swift
+let parser = MarkdownParser()
+let result = parser.parse("This is **bold** and *italic* text.")
+
+if case .paragraph(let inlines) = result.document.first {
+    for inline in inlines {
+        switch inline {
+        case .text(let str):
+            print("Text: \(str)")
+        case .strong(let children):
+            print("Bold: \(children)")
+        case .emphasis(let children):
+            print("Italic: \(children)")
+        default:
+            break
+        }
+    }
+}
+```
+
+### Working with Links
+
+```swift
+let result = parser.parse("Visit [our website](https://example.com) for more.")
+
+if case .paragraph(let inlines) = result.document.first {
+    for inline in inlines {
+        if case .link(let destination, let children) = inline {
+            print("Link to: \(destination)")
+            print("Link text: \(children)")
+        }
+    }
+}
+```
+
+### Traversing Nested Inline Nodes
+
+```swift
+func collectText(from inlines: [MarkdownInlineNode]) -> String {
+    var text = ""
+    for inline in inlines {
+        switch inline {
+        case .text(let str):
+            text += str
+        case .emphasis(let children),
+             .strong(let children),
+             .strikethrough(let children),
+             .link(_, let children),
+             .image(_, let children):
+            text += collectText(from: children)
+        case .code(let str):
+            text += str
+        case .softBreak, .lineBreak:
+            text += " "
+        default:
+            break
+        }
+    }
+    return text
+}
+
+let result = parser.parse("**Bold** and *italic*")
+if case .paragraph(let content) = result.document.first {
+    let plainText = collectText(from: content)
+    print(plainText)  // "Bold and italic"
+}
+```
+
+## Related Types
+
+- [MarkdownBlockNode](/api/block-nodes) - Block-level nodes that contain inline nodes
+- [MarkdownParser](/api/markdownparser) - Parser that produces inline nodes
+- [ParseResult](/api/parse-result) - Contains mathContext for resolving math nodes

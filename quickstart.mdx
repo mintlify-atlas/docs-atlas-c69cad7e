@@ -1,80 +1,231 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get started with MarkdownView in minutes
 ---
 
-## Get started in three steps
+This guide will help you render your first markdown view using MarkdownView.
 
-Get your documentation site running locally and make your first customization.
+## Basic usage
 
-### Step 1: Set up your local environment
+MarkdownView provides a single `MarkdownTextView` component that works on iOS, macOS, and visionOS.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Import the modules">
+    ```swift
+    import UIKit
+    import MarkdownParser
+    import MarkdownView
+    ```
+  </Step>
+  
+  <Step title="Create the view">
+    ```swift
+    let markdownView = MarkdownTextView()
+    ```
+  </Step>
+  
+  <Step title="Parse and render markdown">
+    ```swift
+    let parser = MarkdownParser()
+    let result = parser.parse("""
+    # Hello, Markdown!
 
-### Step 2: Deploy your changes
+    This is **bold**, *italic*, and `inline code`.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    - Item one
+    - Item two
+    - Item three
+    """)
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    let content = MarkdownTextView.PreprocessedContent(
+        parserResult: result,
+        theme: .default
+    )
+    markdownView.setMarkdown(content)
+    ```
+  </Step>
+</Steps>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+## Complete UIKit example
 
-### Step 3: Go live
+Here's a complete view controller that renders markdown with link and image tap handlers:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+```swift ViewController.swift
+import UIKit
+import MarkdownParser
+import MarkdownView
+
+class ViewController: UIViewController {
+
+    private let markdownView = MarkdownTextView()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        view.addSubview(markdownView)
+        markdownView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            markdownView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            markdownView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            markdownView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+        ])
+
+        // Parse and render markdown
+        let parser = MarkdownParser()
+        let result = parser.parse("""
+        # Hello, Markdown!
+
+        This is **bold**, *italic*, and `inline code`.
+
+        - Item one
+        - Item two
+        - Item three
+        """)
+
+        let content = MarkdownTextView.PreprocessedContent(
+            parserResult: result,
+            theme: .default
+        )
+        markdownView.setMarkdown(content)
+
+        // Handle link taps
+        markdownView.linkHandler = { payload, range, point in
+            switch payload {
+            case .url(let url):
+                UIApplication.shared.open(url)
+            case .string(let string):
+                print("Tapped link: \(string)")
+            }
+        }
+
+        // Handle image taps
+        markdownView.imageTapHandler = { source, point in
+            print("Image tapped: \(source)")
+        }
+    }
+}
+```
+
+## SwiftUI integration
+
+Wrap `MarkdownTextView` in `UIViewRepresentable` to use it from SwiftUI:
+
+<CodeGroup>
+
+```swift MarkdownTextViewRepresentable.swift
+import SwiftUI
+import MarkdownParser
+import MarkdownView
+
+struct MarkdownTextViewRepresentable: UIViewRepresentable {
+    let markdown: String
+    var theme: MarkdownTheme = .default
+
+    func makeUIView(context: Context) -> MarkdownTextView {
+        let view = MarkdownTextView()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        return view
+    }
+
+    func updateUIView(_ uiView: MarkdownTextView, context: Context) {
+        uiView.theme = theme
+        let parser = MarkdownParser()
+        let result = parser.parse(markdown)
+        let content = MarkdownTextView.PreprocessedContent(
+            parserResult: result,
+            theme: theme
+        )
+        uiView.setMarkdown(content)
+    }
+
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        uiView: MarkdownTextView,
+        context: Context
+    ) -> CGSize? {
+        guard let width = proposal.width, width > 0 else {
+            return uiView.intrinsicContentSize
+        }
+        let measuredSize = uiView.boundingSize(for: width)
+        return CGSize(width: width, height: measuredSize.height)
+    }
+}
+```
+
+```swift ContentView.swift
+import SwiftUI
+
+struct ContentView: View {
+    private let markdown = """
+    # Hello, SwiftUI!
+
+    This `MarkdownTextView` is wrapped with `UIViewRepresentable`.
+    """
+
+    var body: some View {
+        ScrollView {
+            MarkdownTextViewRepresentable(markdown: markdown)
+                .padding(.horizontal)
+        }
+    }
+}
+```
+
+</CodeGroup>
+
+## Customizing themes
+
+MarkdownView supports comprehensive theming to match your app's design:
+
+```swift
+var theme = MarkdownTheme()
+
+// Customize fonts
+theme.fonts.body = .preferredFont(forTextStyle: .body)
+theme.fonts.code = .monospacedSystemFont(ofSize: 14, weight: .regular)
+
+// Customize colors
+theme.colors.body = .label
+theme.colors.code = .secondaryLabel
+theme.colors.codeBackground = .secondarySystemBackground
+
+// Scale all fonts
+theme.scaleFont(by: .large)
+
+markdownView.theme = theme
+```
+
+<Tip>
+  You can create multiple themes and switch between them dynamically based on user preferences or system appearance.
+</Tip>
+
+## Performance optimization
+
+For better performance with dynamic content, use the raw string API to parse and render on a background queue:
+
+```swift
+// This method automatically handles parsing and preprocessing on a background queue
+markdownView.setMarkdown(string: markdownString)
+```
+
+<Note>
+  The `setMarkdown(string:)` method performs parsing, syntax highlighting, and math rendering on a background queue, then updates the UI on the main thread.
+</Note>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="API reference" icon="book">
+    Explore the complete MarkdownView API
+  </Card>
+  <Card title="Theming guide" icon="palette">
+    Learn advanced theming techniques
+  </Card>
+  <Card title="Performance tips" icon="gauge-high">
+    Optimize rendering for large documents
+  </Card>
+  <Card title="Examples" icon="code">
+    Browse more code examples
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

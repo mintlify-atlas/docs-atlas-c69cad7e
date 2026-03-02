@@ -1,0 +1,92 @@
+---
+title: MarkdownView
+description: A high-performance markdown rendering library for iOS, macOS, and visionOS
+---
+
+<img
+  className="block"
+  src="https://github.com/user-attachments/assets/0f222f61-9c03-4341-a501-f41272e7561a"
+  alt="MarkdownView Demo"
+/>
+
+MarkdownView is a native Swift library that brings powerful markdown rendering to iOS, macOS, and visionOS applications. Built on tree-sitter's native parsers and swift-cmark, it delivers exceptional performance without JavaScript runtime overhead.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card
+    title="Installation"
+    icon="box"
+    href="/installation"
+  >
+    Add MarkdownView to your project using Swift Package Manager
+  </Card>
+  <Card
+    title="Quickstart"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Get up and running with your first markdown view in minutes
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Full GFM support" icon="markdown">
+    Complete GitHub Flavored Markdown support including headings, lists, tables, blockquotes, task lists, and more
+  </Card>
+  <Card title="Native syntax highlighting" icon="code">
+    Tree-sitter-powered highlighting for 19 languages: Swift, C, C++, C#, Python, JavaScript, TypeScript, TSX, Go, Rust, Java, Kotlin, Ruby, Bash, SQL, YAML, JSON, HTML, and CSS
+  </Card>
+  <Card title="LaTeX math rendering" icon="square-root-variable">
+    Beautiful mathematical expressions rendered natively without external dependencies
+  </Card>
+  <Card title="Inline image support" icon="image">
+    Async image loading with caching for smooth scrolling performance
+  </Card>
+  <Card title="Comprehensive theming" icon="palette">
+    Customize fonts, colors, spacing, and more to match your app's design
+  </Card>
+  <Card title="Text selection" icon="hand-pointer">
+    Long-press, double-tap, and triple-tap gestures for natural text selection
+  </Card>
+  <Card title="VoiceOver accessible" icon="universal-access">
+    Full accessibility support for text, code blocks, tables, and math content
+  </Card>
+  <Card title="UIKit and AppKit" icon="apple">
+    Single unified API works seamlessly across iOS, macOS, and visionOS
+  </Card>
+</CardGroup>
+
+## Performance
+
+MarkdownView uses tree-sitter's native C parsers instead of JavaScript-based solutions like highlight.js. This eliminates the JavaScriptCore runtime entirely and produces color ranges directly from semantic parse trees.
+
+<Note>
+  Language parsers are initialized lazily — only the languages actually used in your markdown are loaded.
+</Note>
+
+| Benchmark | Time |
+|-----------|------|
+| Plain-text stream append (steady-state) | &lt;0.1 ms |
+| Highlight 50 lines | ~2 ms |
+| Highlight 500 lines | ~21 ms |
+| Parse 500 blocks | ~5 ms |
+| Parse + preprocess 300 blocks | ~3 ms |
+
+The plain-text streaming fast path applies to safe token appends that do not introduce new markdown syntax, allowing the view to skip reparsing and update only the trailing paragraph.
+
+## Requirements
+
+- iOS 16+ / macOS 13+ / visionOS 1+
+- Swift 5.9+
+
+## Architecture
+
+The library is split into two modules:
+
+- **MarkdownParser** — Converts markdown strings into an AST using [swift-cmark](https://github.com/swiftlang/swift-cmark) with GFM extensions. No UI dependencies.
+- **MarkdownView** — Renders the AST into native views with syntax highlighting, math rendering, and interactive links.
+
+This separation allows you to parse markdown on background threads and render it on the main thread for optimal performance.

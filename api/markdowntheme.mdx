@@ -1,0 +1,168 @@
+---
+title: "MarkdownTheme"
+description: "Main theme configuration struct for customizing markdown rendering appearance"
+---
+
+## Overview
+
+`MarkdownTheme` is the primary struct for configuring the visual appearance of rendered markdown content. It contains nested types for fonts, colors, spacing, and other visual properties.
+
+## Declaration
+
+```swift
+public struct MarkdownTheme: Equatable
+```
+
+## Properties
+
+<ParamField path="fonts" type="Fonts" default="Fonts()">
+  Font configurations for different text elements in the markdown view.
+  See [MarkdownTheme.Fonts](/api/theme-fonts) for details.
+</ParamField>
+
+<ParamField path="colors" type="Colors" default="Colors()">
+  Color configurations for text, highlights, code blocks, and backgrounds.
+  See [MarkdownTheme.Colors](/api/theme-colors) for details.
+</ParamField>
+
+<ParamField path="spacings" type="Spacings" default="Spacings()">
+  Spacing configurations for layout and padding.
+  See [MarkdownTheme.Spacings](/api/theme-spacing#spacings) for details.
+</ParamField>
+
+<ParamField path="sizes" type="Sizes" default="Sizes()">
+  Size configurations for visual elements like bullets.
+  See [MarkdownTheme.Sizes](/api/theme-spacing#sizes) for details.
+</ParamField>
+
+<ParamField path="table" type="Table" default="Table()">
+  Table-specific styling configurations.
+  See [MarkdownTheme.Table](/api/theme-spacing#table) for details.
+</ParamField>
+
+<ParamField path="image" type="Image" default="Image()">
+  Image-specific styling configurations.
+  See [MarkdownTheme.Image](/api/theme-spacing#image) for details.
+</ParamField>
+
+## Static Properties
+
+<ParamField path="default" type="MarkdownTheme">
+  The default theme instance with system default values.
+</ParamField>
+
+<ParamField path="codeScale" type="Double" default="0.85">
+  The scale factor applied to code font sizes relative to body text.
+</ParamField>
+
+## Methods
+
+### scaleFont(by:)
+
+Scales all fonts in the theme by a predefined scale factor.
+
+```swift
+mutating func scaleFont(by scale: FontScale)
+```
+
+<ParamField path="scale" type="FontScale" required>
+  The font scale to apply. Options: `.tiny`, `.small`, `.middle`, `.large`, `.huge`
+</ParamField>
+
+**Description:** Adjusts the font sizes for body, codeInline, bold, italic, code, largeTitle, and title based on the selected scale. Each scale applies an offset to the default font sizes.
+
+### align(to:)
+
+Aligns all fonts to a specific point size.
+
+```swift
+mutating func align(to pointSize: CGFloat)
+```
+
+<ParamField path="pointSize" type="CGFloat" required>
+  The base point size to align fonts to.
+</ParamField>
+
+**Description:** Sets the body font to the specified point size and adjusts all other fonts proportionally. Code fonts are scaled by `codeScale` (0.85).
+
+## Nested Types
+
+### FontScale
+
+An enumeration defining predefined font scaling options.
+
+```swift
+public enum FontScale: String, CaseIterable {
+    case tiny
+    case small
+    case middle
+    case large
+    case huge
+}
+```
+
+<ParamField path="tiny" type="FontScale">
+  Applies -4 point offset to default fonts.
+</ParamField>
+
+<ParamField path="small" type="FontScale">
+  Applies -2 point offset to default fonts.
+</ParamField>
+
+<ParamField path="middle" type="FontScale">
+  Applies 0 point offset (default size).
+</ParamField>
+
+<ParamField path="large" type="FontScale">
+  Applies +2 point offset to default fonts.
+</ParamField>
+
+<ParamField path="huge" type="FontScale">
+  Applies +4 point offset to default fonts.
+</ParamField>
+
+#### FontScale Methods
+
+**offset**
+
+```swift
+var offset: Int { get }
+```
+
+Returns the point size offset for the scale.
+
+**scale(_:)**
+
+```swift
+func scale(_ font: PlatformFont) -> PlatformFont
+```
+
+Applies the scale offset to a font, ensuring a minimum size of 4 points.
+
+## Initializer
+
+```swift
+public init()
+```
+
+Creates a new theme with default values for all properties.
+
+## Example
+
+```swift
+var theme = MarkdownTheme.default
+
+// Scale all fonts
+theme.scaleFont(by: .large)
+
+// Or align to specific size
+theme.align(to: 16)
+
+// Customize colors
+theme.colors.body = .label
+theme.colors.highlight = .systemBlue
+
+// Customize spacing
+theme.spacings.general = 12
+theme.spacings.list = 10
+```

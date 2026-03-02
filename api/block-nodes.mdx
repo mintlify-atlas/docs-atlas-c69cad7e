@@ -1,0 +1,346 @@
+---
+title: MarkdownBlockNode
+description: Enum representing block-level elements in a markdown document
+---
+
+`MarkdownBlockNode` is an enum that represents all block-level elements in a parsed markdown document. Block nodes are structural elements like paragraphs, headings, lists, and code blocks.
+
+## Definition
+
+```swift
+public enum MarkdownBlockNode: Hashable, Equatable, Codable
+```
+
+## Enum Cases
+
+### paragraph
+
+A paragraph containing inline content.
+
+```swift
+case paragraph(content: [MarkdownInlineNode])
+```
+
+<ResponseField name="content" type="[MarkdownInlineNode]" required>
+  Array of inline nodes (text, emphasis, links, etc.) that make up the paragraph content
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "This is **bold** text."
+.paragraph(content: [
+    .text("This is "),
+    .strong(children: [.text("bold")]),
+    .text(" text.")
+])
+```
+
+### heading
+
+A heading with a specific level (1-6).
+
+```swift
+case heading(level: Int, content: [MarkdownInlineNode])
+```
+
+<ResponseField name="level" type="Int" required>
+  Heading level from 1 to 6 (corresponding to H1 through H6)
+</ResponseField>
+
+<ResponseField name="content" type="[MarkdownInlineNode]" required>
+  Inline content of the heading
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "# Hello World"
+.heading(level: 1, content: [.text("Hello World")])
+
+// Markdown: "### Section 3.1"
+.heading(level: 3, content: [.text("Section 3.1")])
+```
+
+### blockquote
+
+A blockquote containing nested block elements.
+
+```swift
+case blockquote(children: [MarkdownBlockNode])
+```
+
+<ResponseField name="children" type="[MarkdownBlockNode]" required>
+  Nested block nodes contained within the blockquote
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "> This is a quote\n> with two lines"
+.blockquote(children: [
+    .paragraph(content: [
+        .text("This is a quote"),
+        .softBreak,
+        .text("with two lines")
+    ])
+])
+```
+
+### bulletedList
+
+An unordered list with bullet points.
+
+```swift
+case bulletedList(isTight: Bool, items: [RawListItem])
+```
+
+<ResponseField name="isTight" type="Bool" required>
+  `true` if the list is tight (no blank lines between items), `false` if loose
+</ResponseField>
+
+<ResponseField name="items" type="[RawListItem]" required>
+  Array of list items, each containing nested block nodes
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "- Item 1\n- Item 2"
+.bulletedList(isTight: true, items: [
+    RawListItem(children: [.paragraph(content: [.text("Item 1")])]),
+    RawListItem(children: [.paragraph(content: [.text("Item 2")])])
+])
+```
+
+### numberedList
+
+An ordered list with numbers.
+
+```swift
+case numberedList(isTight: Bool, start: Int, items: [RawListItem])
+```
+
+<ResponseField name="isTight" type="Bool" required>
+  `true` if the list is tight (no blank lines between items), `false` if loose
+</ResponseField>
+
+<ResponseField name="start" type="Int" required>
+  Starting number for the list (typically 1)
+</ResponseField>
+
+<ResponseField name="items" type="[RawListItem]" required>
+  Array of list items, each containing nested block nodes
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "1. First\n2. Second\n3. Third"
+.numberedList(isTight: true, start: 1, items: [
+    RawListItem(children: [.paragraph(content: [.text("First")])]),
+    RawListItem(children: [.paragraph(content: [.text("Second")])]),
+    RawListItem(children: [.paragraph(content: [.text("Third")])])
+])
+```
+
+### taskList
+
+A task list with checkable items (GitHub Flavored Markdown extension).
+
+```swift
+case taskList(isTight: Bool, items: [RawTaskListItem])
+```
+
+<ResponseField name="isTight" type="Bool" required>
+  `true` if the list is tight (no blank lines between items), `false` if loose
+</ResponseField>
+
+<ResponseField name="items" type="[RawTaskListItem]" required>
+  Array of task list items with completion status
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "- [x] Completed task\n- [ ] Incomplete task"
+.taskList(isTight: true, items: [
+    RawTaskListItem(isCompleted: true, children: [
+        .paragraph(content: [.text("Completed task")])
+    ]),
+    RawTaskListItem(isCompleted: false, children: [
+        .paragraph(content: [.text("Incomplete task")])
+    ])
+])
+```
+
+### codeBlock
+
+A fenced or indented code block.
+
+```swift
+case codeBlock(fenceInfo: String?, content: String)
+```
+
+<ResponseField name="fenceInfo" type="String?" required>
+  Language identifier or other metadata from the fence (e.g., "swift", "javascript"). `nil` for indented code blocks.
+</ResponseField>
+
+<ResponseField name="content" type="String" required>
+  Raw text content of the code block
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown: "```swift\nlet x = 42\n```"
+.codeBlock(fenceInfo: "swift", content: "let x = 42\n")
+
+// Markdown: "    indented code"
+.codeBlock(fenceInfo: nil, content: "indented code\n")
+```
+
+### table
+
+A table (GitHub Flavored Markdown extension).
+
+```swift
+case table(columnAlignments: [RawTableColumnAlignment], rows: [RawTableRow])
+```
+
+<ResponseField name="columnAlignments" type="[RawTableColumnAlignment]" required>
+  Array specifying the alignment for each column (`.left`, `.center`, `.right`, or `.none`)
+</ResponseField>
+
+<ResponseField name="rows" type="[RawTableRow]" required>
+  Array of table rows, including the header row. Each row contains cells with inline content.
+</ResponseField>
+
+#### Example
+
+```swift
+// Markdown:
+// | Name | Age |
+// |------|----:|
+// | Alice | 30 |
+.table(
+    columnAlignments: [.none, .right],
+    rows: [
+        RawTableRow(cells: [
+            RawTableCell(content: [.text("Name")]),
+            RawTableCell(content: [.text("Age")])
+        ]),
+        RawTableRow(cells: [
+            RawTableCell(content: [.text("Alice")]),
+            RawTableCell(content: [.text("30")])
+        ])
+    ]
+)
+```
+
+### thematicBreak
+
+A horizontal rule or thematic break.
+
+```swift
+case thematicBreak
+```
+
+#### Example
+
+```swift
+// Markdown: "---" or "***" or "___"
+.thematicBreak
+```
+
+## Properties
+
+### children
+
+Returns the child blocks for container nodes.
+
+```swift
+var children: [MarkdownBlockNode] { get }
+```
+
+Returns child blocks for `.blockquote`, `.bulletedList`, `.numberedList`, and `.taskList`. Returns empty array for leaf nodes.
+
+### isParagraph
+
+Checks if the node is a paragraph.
+
+```swift
+var isParagraph: Bool { get }
+```
+
+Returns `true` only for `.paragraph` nodes.
+
+## Supporting Types
+
+### RawListItem
+
+```swift
+public struct RawListItem: Hashable, Equatable, Codable {
+    public let children: [MarkdownBlockNode]
+    
+    public init(children: [MarkdownBlockNode])
+}
+```
+
+Represents a single item in a bulleted or numbered list.
+
+### RawTaskListItem
+
+```swift
+public struct RawTaskListItem: Hashable, Equatable, Codable {
+    public let isCompleted: Bool
+    public let children: [MarkdownBlockNode]
+    
+    public init(isCompleted: Bool, children: [MarkdownBlockNode])
+}
+```
+
+Represents a task list item with completion status.
+
+### RawTableColumnAlignment
+
+```swift
+public enum RawTableColumnAlignment: Character, Equatable, Codable {
+    case none = "\0"
+    case left = "l"
+    case center = "c"
+    case right = "r"
+}
+```
+
+Specifies text alignment for a table column.
+
+### RawTableRow
+
+```swift
+public struct RawTableRow: Hashable, Equatable, Codable {
+    public let cells: [RawTableCell]
+    
+    public init(cells: [RawTableCell])
+}
+```
+
+Represents a row in a table.
+
+### RawTableCell
+
+```swift
+public struct RawTableCell: Hashable, Equatable, Codable {
+    public let content: [MarkdownInlineNode]
+    
+    public init(content: [MarkdownInlineNode])
+}
+```
+
+Represents a single cell in a table containing inline content.
+
+## Related Types
+
+- [MarkdownParser](/api/markdownparser) - Parser that produces block nodes
+- [MarkdownInlineNode](/api/inline-nodes) - Inline nodes used within block content
+- [ParseResult](/api/parse-result) - Contains the document's block nodes

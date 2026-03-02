@@ -1,0 +1,532 @@
+---
+title: Syntax Highlighting
+description: Native syntax highlighting powered by tree-sitter for 19 programming languages
+icon: code
+---
+
+## Overview
+
+MarkdownView uses [tree-sitter](https://tree-sitter.github.io/) for native, high-performance syntax highlighting. Unlike JavaScript-based solutions like highlight.js, tree-sitter runs natively in C with zero JavaScriptCore overhead, producing semantic color ranges directly from parse trees.
+
+<Note>
+Language parsers are initialized lazily — only the languages actually used in your markdown are loaded, keeping memory footprint minimal.
+</Note>
+
+## Supported Languages
+
+MarkdownView supports 19 programming languages with full syntax highlighting:
+
+<CardGroup cols={3}>
+
+<Card title="Swift" icon="swift">
+```swift
+swift
+```
+</Card>
+
+<Card title="Python" icon="python">
+```
+python, py, python3
+```
+</Card>
+
+<Card title="JavaScript" icon="js">
+```
+javascript, js, jsx
+```
+</Card>
+
+<Card title="TypeScript" icon="code">
+```
+typescript, ts
+```
+</Card>
+
+<Card title="TSX" icon="react">
+```
+tsx
+```
+</Card>
+
+<Card title="Go" icon="golang">
+```
+go, golang
+```
+</Card>
+
+<Card title="Rust" icon="rust">
+```
+rust, rs
+```
+</Card>
+
+<Card title="C" icon="c">
+```
+c, h
+```
+</Card>
+
+<Card title="C++" icon="code">
+```
+cpp, c++, cc, cxx, hpp
+```
+</Card>
+
+<Card title="C#" icon="code">
+```
+csharp, c#, cs
+```
+</Card>
+
+<Card title="Java" icon="java">
+```
+java
+```
+</Card>
+
+<Card title="Kotlin" icon="code">
+```
+kotlin, kt, kts
+```
+</Card>
+
+<Card title="Ruby" icon="gem">
+```
+ruby, rb
+```
+</Card>
+
+<Card title="Bash" icon="terminal">
+```
+bash, sh, shell, zsh
+```
+</Card>
+
+<Card title="SQL" icon="database">
+```
+sql
+```
+</Card>
+
+<Card title="YAML" icon="file-code">
+```
+yaml, yml
+```
+</Card>
+
+<Card title="JSON" icon="brackets-curly">
+```
+json, jsonc
+```
+</Card>
+
+<Card title="HTML" icon="html5">
+```
+html, htm
+```
+</Card>
+
+<Card title="CSS" icon="css3">
+```
+css
+```
+</Card>
+
+</CardGroup>
+
+## How It Works
+
+Tree-sitter parsing happens in several stages:
+
+<Steps>
+
+<Step title="Parse Request">
+When markdown contains a code block with a language identifier, MarkdownView generates a cache key:
+
+```swift
+let key = CodeHighlighter.current.key(for: code, language: "python")
+```
+</Step>
+
+<Step title="Check Cache">
+The highlighter checks if this exact code + language combination has been highlighted before:
+
+```swift
+if let cached = renderCache.object(forKey: NSNumber(value: key)) {
+    return cached.value
+}
+```
+</Step>
+
+<Step title="Lazy Language Loading">
+If not cached, the language configuration is loaded on-demand:
+
+```swift
+guard let config = Self.languageConfiguration(for: "python") else { 
+    return [:] 
+}
+```
+
+Only the Python parser is initialized — Swift, JavaScript, etc. remain unloaded.
+</Step>
+
+<Step title="Parse with Tree-Sitter">
+The code is parsed into an AST using tree-sitter's C parser:
+
+```swift
+let parser = Parser()
+try parser.setLanguage(config.language)
+guard let tree = parser.parse(content) else { return [:] }
+```
+</Step>
+
+<Step title="Extract Semantic Tokens">
+The highlights query extracts semantic tokens (keywords, strings, functions, etc.):
+
+```swift
+let cursor = query.execute(in: tree)
+let highlights = cursor.resolve(with: context).highlights()
+```
+</Step>
+
+<Step title="Map to Colors">
+Each semantic token is mapped to a color based on its type:
+
+```swift
+for highlight in highlights {
+    if let color = Self.color(forCapture: highlight.name) {
+        map[highlight.range] = color
+    }
+}
+```
+</Step>
+
+<Step title="Cache and Return">
+The result is cached and returned as a map of ranges to colors:
+
+```swift
+renderCache.setObject(HighlightMapBox(map), forKey: nsKey)
+return map
+```
+</Step>
+
+</Steps>
+
+## Performance
+
+Tree-sitter's native implementation provides exceptional performance:
+
+| Benchmark | Time |
+|-----------|------|
+| Highlight 50 lines | ~2 ms |
+| Highlight 500 lines | ~21 ms |
+| Parse 500 blocks | ~5 ms |
+| Parse + preprocess 300 blocks | ~3 ms |
+
+<Tip>
+The plain-text streaming fast path allows the view to skip reparsing for safe token appends that don't introduce new markdown syntax, resulting in &lt;0.1ms updates.
+</Tip>
+
+## Language Aliases
+
+Many languages have multiple recognized aliases:
+
+```markdown
+All of these work for Python:
+```python
+```py
+```python3
+
+All of these work for JavaScript:
+```javascript
+```js
+```jsx
+
+All of these work for Bash:
+```bash
+```sh
+```shell
+```zsh
+```
+
+The language identifier is case-insensitive:
+
+```markdown
+```Swift  ← works
+```SWIFT  ← works
+```swift  ← works
+```
+
+## Color Scheme
+
+MarkdownView uses a carefully designed color scheme with automatic dark mode support:
+
+### Semantic Token Types
+
+<Tabs>
+  <Tab title="Keywords">
+    Keywords and control flow:
+    
+    ```swift
+    if, else, return, func, class, struct, enum
+    ```
+    
+    - **Light mode**: Purple `rgb(170, 13, 145)`
+    - **Dark mode**: Pink `rgb(252, 95, 165)`
+  </Tab>
+  
+  <Tab title="Strings">
+    String literals and text:
+    
+    ```python
+    "hello", 'world', f"value: {x}"
+    ```
+    
+    - **Light mode**: Red `rgb(196, 26, 22)`
+    - **Dark mode**: Coral `rgb(252, 106, 93)`
+  </Tab>
+  
+  <Tab title="Comments">
+    Comments and documentation:
+    
+    ```javascript
+    // single line
+    /* multi line */
+    ```
+    
+    - **Light mode**: Green `rgb(0, 116, 0)`
+    - **Dark mode**: Light green `rgb(114, 177, 109)`
+  </Tab>
+  
+  <Tab title="Functions">
+    Function calls and methods:
+    
+    ```swift
+    print(), map(), customFunction()
+    ```
+    
+    - **Light mode**: Teal `rgb(63, 110, 116)`
+    - **Dark mode**: Cyan `rgb(110, 182, 190)`
+  </Tab>
+  
+  <Tab title="Types">
+    Type names and classes:
+    
+    ```swift
+    String, Int, MyCustomClass
+    ```
+    
+    - **Light mode**: Purple `rgb(92, 38, 153)`
+    - **Dark mode**: Lavender `rgb(161, 121, 226)`
+  </Tab>
+  
+  <Tab title="Numbers">
+    Numeric literals:
+    
+    ```python
+    42, 3.14, 0xFF, 1e-10
+    ```
+    
+    - **Light mode**: Blue `rgb(28, 0, 207)`
+    - **Dark mode**: Light blue `rgb(142, 160, 252)`
+  </Tab>
+  
+  <Tab title="Properties">
+    Properties and attributes:
+    
+    ```swift
+    object.property, data.count
+    ```
+    
+    - **Light mode**: Brown `rgb(131, 108, 40)`
+    - **Dark mode**: Yellow `rgb(213, 191, 109)`
+  </Tab>
+</Tabs>
+
+### Dark Mode Support
+
+Colors automatically adapt using dynamic UIColors/NSColors:
+
+```swift
+let keyword = dynamicColor(
+    light: PlatformColor(red: 0.667, green: 0.051, blue: 0.569, alpha: 1),
+    dark: PlatformColor(red: 0.988, green: 0.373, blue: 0.647, alpha: 1)
+)
+```
+
+The colors switch instantly when the system appearance changes, with no manual intervention required.
+
+## Advanced Usage
+
+### Manual Highlighting
+
+You can use the highlighter directly without markdown parsing:
+
+```swift
+let highlighter = CodeHighlighter.current
+
+let code = """
+func greet(name: String) {
+    print("Hello, \(name)!")
+}
+"""
+
+// Generate cache key
+let key = highlighter.key(for: code, language: "swift")
+
+// Highlight the code
+let colorMap = highlighter.highlight(
+    key: key,
+    content: code,
+    language: "swift"
+)
+
+// Apply colors to attributed string
+let theme = MarkdownTheme.default
+let attributedString = colorMap.apply(to: code, with: theme)
+```
+
+### Cache Behavior
+
+The highlighter maintains an LRU cache with a 256-entry limit:
+
+```swift
+private var renderCache: NSCache<NSNumber, HighlightMapBox> = {
+    let cache = NSCache<NSNumber, HighlightMapBox>()
+    cache.countLimit = 256
+    return cache
+}()
+```
+
+Cache keys are generated from content and language:
+
+```swift
+func key(for content: String, language: String?) -> Int {
+    var hasher = Hasher()
+    hasher.combine(content)
+    hasher.combine(language?.lowercased() ?? "")
+    return hasher.finalize()
+}
+```
+
+### Unsupported Languages
+
+When a language is not supported, highlighting gracefully falls back to plain text:
+
+```markdown
+```brainfuck
+++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++.
+```
+```
+
+The code block renders with default code styling but no syntax highlighting.
+
+## Tree-Sitter Integration Details
+
+### Package Dependencies
+
+MarkdownView includes tree-sitter parsers as Swift Package Manager dependencies:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/tree-sitter/swift-tree-sitter", from: "0.9.0"),
+    .package(url: "https://github.com/tree-sitter/tree-sitter-python", "0.23.0"..<"0.25.0"),
+    // ... 17 more language packages
+]
+```
+
+### Language Configuration
+
+Each language has a configuration that includes:
+
+1. **Parser**: The C function that creates the tree-sitter language (e.g., `tree_sitter_swift()`)
+2. **Queries**: Semantic query files that define which AST nodes map to which token types
+3. **Bundle**: Resource bundle containing the query files
+
+```swift
+private static func makeConfig(
+    _ tsLanguage: OpaquePointer,
+    name: String,
+    bundleName: String? = nil,
+    queriesSubpath: String? = nil
+) throws -> LanguageConfiguration
+```
+
+### Query Files
+
+Tree-sitter uses query files (usually `highlights.scm`) to map AST nodes to semantic tokens:
+
+```scheme
+; Example from Swift highlights query
+(keyword) @keyword
+(string_literal) @string
+(comment) @comment
+(call_expression function: (identifier) @function)
+```
+
+These queries are compiled and executed against the parse tree to extract colored ranges.
+
+## Customizing Syntax Colors
+
+<Note>
+Currently, syntax colors are hardcoded in `CodeHighlighter`. Custom color themes for syntax highlighting are not yet exposed in the public API.
+</Note>
+
+The color mapping is defined in the `captureColorMap` dictionary:
+
+```swift
+private static let captureColorMap: [String: PlatformColor] = [
+    "keyword": keyword,
+    "string": string,
+    "comment": comment,
+    "type": type,
+    "function": function,
+    "number": number,
+    "property": property,
+    // ... more mappings
+]
+```
+
+Future versions may expose this as part of `MarkdownTheme` for full customization.
+
+## Best Practices
+
+<CardGroup cols={2}>
+
+<Card title="Use Language Aliases" icon="tag">
+Provide language identifiers in your markdown code blocks for proper highlighting:
+
+```markdown
+```swift  ← ✅ Highlighted
+```        ← ❌ Plain text
+```
+</Card>
+
+<Card title="Let It Cache" icon="database">
+The highlighter caches results automatically. Don't worry about performance for repeated code blocks.
+</Card>
+
+<Card title="Lazy Loading" icon="bolt">
+Only use languages you need. Unused parsers never load, keeping memory usage low.
+</Card>
+
+<Card title="Trust the Parser" icon="check">
+Tree-sitter parsers are error-tolerant and handle malformed code gracefully without crashing.
+</Card>
+
+</CardGroup>
+
+## Limitations
+
+- **No custom syntax colors yet**: The color scheme is built-in and cannot be customized through `MarkdownTheme`
+- **19 languages only**: Other languages fall back to plain text (no highlighting)
+- **No inline language mixing**: Each code block can only use one language
+
+## Future Enhancements
+
+Potential future improvements:
+
+- Expose syntax colors in `MarkdownTheme` for full customization
+- Add more languages (PHP, Perl, Lua, etc.)
+- Support for custom tree-sitter parsers
+- Line-level language switching for polyglot examples
