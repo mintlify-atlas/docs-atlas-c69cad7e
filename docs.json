@@ -71,7 +71,8 @@
             "pages": [
               "api/markdowntextview",
               "api/preprocessed-content",
-              "api/reusable-view-provider"
+              "api/reusable-view-provider",
+              "api/link-payload"
             ]
           },
           {

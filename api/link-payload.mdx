@@ -1,0 +1,113 @@
+---
+title: LinkPayload
+description: Enum representing link tap payload data
+---
+
+## Overview
+
+`LinkPayload` is a public enum that represents the payload data passed to link tap handlers. It provides type-safe access to link data, distinguishing between URL links and string-based links.
+
+**Source:** `Sources/MarkdownView/Supplements/LinkPayload.swift`
+
+## Definition
+
+```swift
+public enum LinkPayload {
+    case url(URL)
+    case string(String)
+}
+```
+
+## Cases
+
+<ResponseField name="url" type="URL">
+  A link with a valid URL object. This case is used for standard web links or any links that can be parsed as URLs.
+  
+  ```swift
+  case .url(let url):
+      UIApplication.shared.open(url)
+  ```
+</ResponseField>
+
+<ResponseField name="string" type="String">
+  A link represented as a raw string. This case is used for malformed URLs, custom URL schemes, or links that don't parse as valid URLs.
+  
+  ```swift
+  case .string(let string):
+      print("Link string: \(string)")
+  ```
+</ResponseField>
+
+## Usage
+
+`LinkPayload` is primarily used with `MarkdownTextView`'s `linkHandler` closure:
+
+```swift
+markdownView.linkHandler = { payload, range, point in
+    switch payload {
+    case .url(let url):
+        // Handle valid URL
+        UIApplication.shared.open(url)
+        
+    case .string(let string):
+        // Handle string link
+        print("Tapped link: \(string)")
+    }
+}
+```
+
+## Common patterns
+
+### Opening URLs
+
+```swift
+markdownView.linkHandler = { payload, range, point in
+    guard case .url(let url) = payload else { return }
+    UIApplication.shared.open(url)
+}
+```
+
+### Custom URL schemes
+
+```swift
+markdownView.linkHandler = { payload, range, point in
+    switch payload {
+    case .url(let url) where url.scheme == "myapp":
+        // Handle custom scheme
+        handleCustomScheme(url)
+        
+    case .url(let url):
+        // Handle standard URLs
+        UIApplication.shared.open(url)
+        
+    case .string(let string):
+        // Handle malformed links
+        print("Invalid link: \(string)")
+    }
+}
+```
+
+### Logging and analytics
+
+```swift
+markdownView.linkHandler = { payload, range, point in
+    let linkString: String
+    switch payload {
+    case .url(let url):
+        linkString = url.absoluteString
+    case .string(let string):
+        linkString = string
+    }
+    
+    analytics.log("link_tapped", properties: ["url": linkString])
+    
+    if case .url(let url) = payload {
+        UIApplication.shared.open(url)
+    }
+}
+```
+
+## Related APIs
+
+- [MarkdownTextView](/api/markdowntextview) - Uses LinkPayload in linkHandler
+- [TableView](/api/table-view) - Uses LinkPayload in table cell link handlers
