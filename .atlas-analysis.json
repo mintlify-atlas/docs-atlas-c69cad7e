@@ -1,0 +1,120 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "MarkdownView",
+  "projectDescription": "A high-performance markdown rendering library for iOS, macOS, and visionOS",
+  "theme": "willow",
+  "primaryColor": "#FF6B35",
+  "lightColor": "#FFB347",
+  "darkColor": "#E85D3B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "core-concepts/architecture",
+              "core-concepts/parsing",
+              "core-concepts/rendering",
+              "core-concepts/performance"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/uikit-integration",
+              "guides/swiftui-integration",
+              "guides/theming",
+              "guides/syntax-highlighting",
+              "guides/math-rendering",
+              "guides/image-handling",
+              "guides/text-selection",
+              "guides/accessibility"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/incremental-parsing",
+              "advanced/custom-themes",
+              "advanced/performance-optimization"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "MarkdownView",
+            "pages": [
+              "api/markdowntextview",
+              "api/preprocessed-content",
+              "api/reusable-view-provider"
+            ]
+          },
+          {
+            "group": "MarkdownParser",
+            "pages": [
+              "api/markdownparser",
+              "api/parse-result",
+              "api/block-nodes",
+              "api/inline-nodes"
+            ]
+          },
+          {
+            "group": "Theming",
+            "pages": [
+              "api/markdowntheme",
+              "api/theme-fonts",
+              "api/theme-colors",
+              "api/theme-spacing"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "api/code-view",
+              "api/table-view",
+              "api/math-renderer"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Full GitHub Flavored Markdown support",
+    "Native syntax highlighting with tree-sitter (19 languages)",
+    "LaTeX math rendering",
+    "Inline image rendering with async loading",
+    "Comprehensive theming system",
+    "Text selection with gesture support",
+    "VoiceOver accessibility",
+    "UIKit and AppKit unified API",
+    "High-performance incremental parsing"
+  ],
+  "publicApiSurface": [
+    "MarkdownTextView",
+    "MarkdownParser",
+    "MarkdownTheme",
+    "PreprocessedContent",
+    "MarkdownBlockNode",
+    "MarkdownInlineNode",
+    "ParseResult",
+    "ReusableViewProvider",
+    "CodeView",
+    "TableView",
+    "LinkPayload",
+    "FontScale"
+  ]
+}
